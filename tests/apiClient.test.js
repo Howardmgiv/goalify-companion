@@ -20,3 +20,13 @@ test('limits development API override to trusted HTTPS or localhost', () => {
   assert.equal(baseUrl('http://127.0.0.1:8000/api'), 'http://127.0.0.1:8000/api');
   for (const url of ['http://example.com', 'https://evil.example', 'https://goalify.griffify.com.evil.example', 'https://user:pass@goalify.griffify.com']) assert.throws(() => baseUrl(url));
 });
+test('authenticated profile retrieves only install identity and optional credit', async () => {
+  const id = '00000000-0000-4000-8000-000000000001';
+  const client = new ApiClient(async (url, options) => {
+    assert.match(url, /\/installs\/me$/); assert.equal(options.method, 'GET');
+    assert.equal(options.headers.Authorization, 'Bearer synthetic');
+    return response({ install_id: id, display_name: 'TestCredit' });
+  });
+  assert.deepEqual(await client.profile('synthetic'), { install_id: id, display_name: 'TestCredit' });
+  await assert.rejects(new ApiClient(async () => response({ install_id: id, display_name: {} })).profile('synthetic'), /invalid install profile/);
+});
